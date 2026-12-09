@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TOP CENTER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F6FA;--sf:#fff;--ink:#0B1B33;--mu:#5E6B82;--pri:#0B2545;--on:#fff;--gold:#B8892B;--ln:#DDE3EE;--gt:#E6ECF7;--wt:#FBEFD2;--w:#7A5400;--rt:#FBE0DD;--r:#B3261E;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1220;--sf:#121C2E;--ink:#E8EEF8;--mu:#97A5BF;--pri:#C9A24B;--on:#0A1220;--gold:#D8B45E;--ln:#25324A;--gt:#1B2942;--wt:#3A2E10;--w:#F0C766;--rt:#3D1D1A;--r:#F2958E;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:16px}
+:root{padding-top:env(safe-area-inset-top,0px)}
+main{max-width:640px;margin:0 auto;padding:14px 16px 96px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{font-size:21px;font-weight:700;letter-spacing:.5px;color:var(--ink);border-bottom:3px solid var(--gold);display:inline-block;padding-bottom:2px}
+h2{font-size:17px;margin:18px 0 8px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:11px;margin-bottom:8px}
+label{display:block;font-size:14px;color:var(--mu);margin:2px 0 4px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--gt);color:var(--ink);font-weight:500}
+.pri{background:var(--pri);color:var(--on);width:100%;padding:13px;font-weight:700}
+.row{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:8px}
+.rr{display:flex;align-items:center;gap:10px}.t{flex:1;min-width:0}.t b{display:block}
+.sub{color:var(--mu);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;font-weight:500}.tw{background:var(--wt);color:var(--w)}.tr{background:var(--rt);color:var(--r)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.card .n{font-size:21px;font-weight:700;margin-top:4px}
+.card.big{grid-column:1/-1;border-color:var(--gold)}
+nav{position:fixed;inset:auto 0 0 0;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border-radius:0;background:none;padding:16px 2px;color:var(--mu)}
+nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+.bd{background:var(--r);color:var(--on);border-radius:99px;font-size:12px;padding:1px 7px;margin-inline-start:4px}
+.ov{position:fixed;inset:0;background:rgba(5,12,25,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sh{background:var(--bg);width:100%;max-width:640px;max-height:90%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#toast{position:fixed;inset-inline:16px;bottom:88px;max-width:420px;margin:auto;background:var(--pri);color:var(--on);padding:12px;border-radius:10px;text-align:center;font-weight:700;display:none;z-index:9}
+.empty{color:var(--mu);text-align:center;padding:22px}.err{color:var(--r);min-height:24px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<nav id="nav"></nav>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,onSnapshot,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+var cfg={apiKey:"AIzaSyCjhoRmgKrgyEzVmJg7tzQ99r_CF1NC-a8",authDomain:"drugs-33546.firebaseapp.com",projectId:"drugs-33546",storageBucket:"drugs-33546.firebasestorage.app",messagingSenderId:"1017716588045",appId:"1:1017716588045:web:4c5ac90e151c93f9f3df44"};
+var app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+var me=null,prods=[],tab='dash',q='',unsub=null,editId=null,$=i=>document.getElementById(i);
+var ROLE={owner:'المالك',manager:'مدير',cashier:'كاشير',viewer:'مشاهد'};
+var esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+var norm=s=>String(s).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[,،\s]/g,'');
+var num=id=>{var v=norm($(id).value);return v===''?NaN:+v};
+var iqd=n=>Number(n).toLocaleString('en-US')+' د.ع';
+var isM=()=>me&&(me.role==='owner'||me.role==='manager');
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
+function tg(p){return p.qty<=0?'<span class="tag tr">نفد</span>':p.qty<=p.min?'<span class="tag tw">منخفض</span>':''}
+function alerts(){return prods.filter(p=>p.qty<=p.min)}
+function navH(){var n=alerts().length;$('nav').innerHTML=me?[['dash','الرئيسية'],['prods','المنتجات'],['alerts','تنبيهات']].map(t=>'<button data-a="tab" data-v="'+t[0]+'"'+(tab===t[0]?' aria-current="true"':'')+'>'+t[1]+(t[0]==='alerts'&&n?'<span class="bd">'+n+'</span>':'')+'</button>').join(''):''}
+function hd(){return '<div class="top"><div><div class="brand">TOP CENTER</div><div class="sub">'+esc(me.name)+' · '+(ROLE[me.role]||'')+'</div></div><button data-a="out">خروج</button></div>'}
+function login(msg){me=null;$('nav').innerHTML='';$('app').innerHTML='<div class="brand" style="margin-top:44px">TOP CENTER</div><p class="sub">إدارة الأعمال الذكية. سجّل الدخول بحسابك.</p><input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password"><div class="err" id="er">'+(msg||'')+'</div><button class="pri" data-a="in">دخول</button>'}
+function dash(){var out=prods.filter(p=>p.qty<=0).length,low=prods.filter(p=>p.qty>0&&p.qty<=p.min).length,cost=0,sale=0;prods.forEach(p=>{cost+=p.buy*p.qty;sale+=p.sell*p.qty});
+var h='<div class="grid">';
+if(isM())h+='<div class="card big"><div class="sub">قيمة المخزون بسعر التكلفة</div><div class="n">'+iqd(cost)+'</div><div class="sub">بسعر البيع '+iqd(sale)+' · ربح متوقع '+iqd(sale-cost)+'</div></div>';
+return h+'<div class="card"><div class="sub">المنتجات</div><div class="n">'+prods.length+'</div></div><div class="card"><div class="sub">منخفضة المخزون</div><div class="n">'+low+'</div></div><div class="card"><div class="sub">نفدت</div><div class="n">'+out+'</div></div></div>'+(prods.length?'':'<div class="empty">لا توجد منتجات بعد. أضفها من تبويب المنتجات.</div>')}
+function prow(p){return '<div class="row"><div class="rr"><div class="t"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.category||'بدون فئة')+' · '+esc(p.unit)+(p.barcode?' · '+esc(p.barcode):'')+'</span><div>'+tg(p)+'</div></div><div style="text-align:end"><b>'+iqd(p.sell)+'</b><div class="sub">الكمية '+p.qty+'</div></div></div>'+(isM()?'<div class="acts"><button data-a="edit" data-v="'+p.id+'">تعديل</button><button data-a="adj" data-v="'+p.id+'">جرد الكمية</button></div>':'')+'</div>'}
+function res(){var s=q.trim().toLowerCase(),l=prods.filter(p=>!s||[p.name,p.barcode,p.sku,p.category].join(' ').toLowerCase().indexOf(s)>-1);return l.length?l.map(prow).join(''):'<div class="empty">لا توجد نتائج</div>'}
+function view(){if(!me)return;var a=$('app'),h=hd();
+if(tab==='dash')a.innerHTML=h+dash();
+else if(tab==='prods')a.innerHTML=h+'<input id="s" type="search" placeholder="ابحث بالاسم أو الباركود أو الفئة" value="'+esc(q)+'">'+(isM()?'<button class="pri" data-a="new" style="margin-bottom:12px">إضافة منتج</button>':'')+'<div id="res">'+res()+'</div>';
+else{var l=alerts();a.innerHTML=h+'<h2>تنبيهات المخزون</h2>'+(l.length?l.map(prow).join(''):'<div class="empty">لا توجد تنبيهات.</div>')}
+navH()}
+function f(id,l,v,ex){return '<label for="'+id+'">'+l+'</label><input id="'+id+'" value="'+esc(v==null?'':v)+'" '+(ex||'')+'>'}
+function pform(p){var c=!p;p=p||{};$('modal').innerHTML='<div class="ov" data-a="close"><div class="sh"><h2 style="margin-top:0">'+(c?'منتج جديد':'تعديل المنتج')+'</h2>'+f('f-name','اسم المنتج',p.name)+'<div class="g2"><div>'+f('f-bar','الباركود',p.barcode,'inputmode="numeric"')+'</div><div>'+f('f-sku','كود المنتج',p.sku)+'</div></div><div class="g2"><div>'+f('f-cat','الفئة',p.category)+'</div><div>'+f('f-unit','الوحدة',p.unit||'قطعة')+'</div></div><div class="g2"><div>'+f('f-buy','سعر الشراء (د.ع)',p.buy,'inputmode="numeric"')+'</div><div>'+f('f-sell','سعر البيع (د.ع)',p.sell,'inputmode="numeric"')+'</div></div><div class="g2">'+(c?'<div>'+f('f-qty','الكمية الحالية','','inputmode="numeric"')+'</div>':'')+'<div>'+f('f-min','الحد الأدنى للمخزون',p.min,'inputmode="numeric"')+'</div></div><button class="pri" data-a="save">حفظ</button><button data-a="close" style="width:100%;margin-top:8px">إلغاء</button></div></div>'}
+function aform(p){editId=p.id;$('modal').innerHTML='<div class="ov" data-a="close"><div class="sh"><h2 style="margin-top:0">جرد: '+esc(p.name)+'</h2><p class="sub">الكمية المسجلة الآن: '+p.qty+'</p>'+f('a-new','الكمية الفعلية بعد الجرد','','inputmode="numeric"')+'<label for="a-r">السبب</label><select id="a-r"><option>جرد</option><option>إدخال بضاعة</option><option>تالف</option><option>أخرى</option></select><button class="pri" data-a="adjsave">حفظ الكمية</button><button data-a="close" style="width:100%;margin-top:8px">إلغاء</button></div></div>'}
+function audit(b,action,ref,detail){b.set(doc(collection(db,'auditLogs')),{uid:auth.currentUser.uid,email:auth.currentUser.email,action:action,ref:ref,detail:detail,at:serverTimestamp()})}
+function done(b,msg){b.commit().catch(()=>toast('تعذر الحفظ. تحقق من الصلاحية أو الاتصال'));$('modal').innerHTML='';toast(msg)}
+function save(){var d={name:$('f-name').value.trim(),barcode:norm($('f-bar').value),sku:$('f-sku').value.trim(),category:$('f-cat').value.trim(),unit:$('f-unit').value.trim()||'قطعة',buy:num('f-buy'),sell:num('f-sell'),min:num('f-min')};
+if(isNaN(d.min))d.min=0;if(!d.name)return toast('اكتب اسم المنتج');
+if(!Number.isInteger(d.sell)||d.sell<=0||!Number.isInteger(d.buy)||d.buy<0||!Number.isInteger(d.min)||d.min<0)return toast('الأسعار والحد الأدنى أرقام صحيحة فقط');
+if(d.barcode&&prods.some(x=>x.barcode===d.barcode&&x.id!==editId))return toast('هذا الباركود مستخدم لمنتج آخر');
+var b=writeBatch(db);
+if(editId){b.update(doc(db,'products',editId),Object.assign(d,{updatedAt:serverTimestamp()}));audit(b,'product_update',editId,d.name);done(b,'تم حفظ التعديل')}
+else{var qty=$('f-qty')?num('f-qty'):0;if(isNaN(qty))qty=0;if(!Number.isInteger(qty)||qty<0)return toast('الكمية رقم صحيح');
+var r=doc(collection(db,'products'));b.set(r,Object.assign(d,{qty:qty,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+b.set(doc(collection(db,'stockMoves')),{pid:r.id,name:d.name,delta:qty,reason:'رصيد افتتاحي',by:me.name,uid:auth.currentUser.uid,at:serverTimestamp()});audit(b,'product_create',r.id,d.name);done(b,'تمت إضافة المنتج')}}
+function adjsave(){var p=prods.find(x=>x.id===editId),n=num('a-new');if(!p)return;if(!Number.isInteger(n)||n<0)return toast('اكتب رقماً صحيحاً');var dl=n-p.qty;if(!dl){$('modal').innerHTML='';return}
+var b=writeBatch(db);b.update(doc(db,'products',p.id),{qty:increment(dl),updatedAt:serverTimestamp()});
+b.set(doc(collection(db,'stockMoves')),{pid:p.id,name:p.name,delta:dl,reason:$('a-r').value,by:me.name,uid:auth.currentUser.uid,at:serverTimestamp()});audit(b,'stock_adjust',p.id,p.name+' '+(dl>0?'+':'')+dl);done(b,'تم تحديث الكمية')}
+onAuthStateChanged(auth,async u=>{if(unsub){unsub();unsub=null}prods=[];
+if(!u)return login();
+try{var s=await getDoc(doc(db,'users',u.uid));if(!s.exists()){await signOut(auth);return login('حسابك غير مفعّل. اطلب من المالك تفعيله.')}me=s.data()}catch(e){await signOut(auth);return login('تعذر قراءة صلاحيات الحساب.')}
+unsub=onSnapshot(collection(db,'products'),s=>{prods=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));if(tab==='prods'&&$('res')){$('res').innerHTML=res();navH()}else view()},()=>toast('تعذر تحميل المنتجات'));view()});
+document.addEventListener('input',e=>{if(e.target.id==='s'){q=e.target.value;$('res').innerHTML=res()}});
+document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v;
+if(a==='close'){if(e.target===b||b.tagName==='BUTTON'){$('modal').innerHTML=''}return}
+if(a==='in'){signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value).catch(()=>{$('er').textContent='البريد أو كلمة المرور غير صحيحة'});return}
+if(a==='out'){signOut(auth);return}
+if(a==='tab'){tab=v;view();return}
+if(a==='new'){editId=null;pform();return}
+if(a==='edit'){editId=v;pform(prods.find(x=>x.id===v));return}
+if(a==='adj'){aform(prods.find(x=>x.id===v));return}
+if(a==='save')save();if(a==='adjsave')adjsave()});
+</script>
+</body>
+</html>
